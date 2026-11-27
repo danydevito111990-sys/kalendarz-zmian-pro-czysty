@@ -45,24 +45,24 @@ jobs:
             printf '%s' "$SIGNING_KEY_BASE64" | base64 -d > "$RUNNER_TEMP/kzp.jks"
             PASS="$SIGNING_PASSWORD"
           else
-            PASS=$(openssl rand -hex 24)
-            keytool -genkeypair -keystore "$RUNNER_TEMP/kzp.jks" -storepass "$PASS" -keypass "$PASS" -alias kzp -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Kalendarz Zmian PRO Offline"
+            echo "Missing original signing key; refusing to publish an incompatible APK update." >&2
+            exit 1
           fi
-          "$BT/apksigner" sign --ks "$RUNNER_TEMP/kzp.jks" --ks-key-alias kzp --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out build/out/Kalendarz_Zmian_PRO_2.6_OFFLINE.apk build/aligned.apk
-          "$BT/apksigner" verify --verbose build/out/Kalendarz_Zmian_PRO_2.6_OFFLINE.apk
-          unzip -l build/out/Kalendarz_Zmian_PRO_2.6_OFFLINE.apk | grep -E 'assets/index.html|classes.dex'
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/kzp.jks" --ks-key-alias kzp --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out build/out/Kalendarz_Zmian_PRO_3.0.2_OFFLINE.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose build/out/Kalendarz_Zmian_PRO_3.0.2_OFFLINE.apk
+          unzip -l build/out/Kalendarz_Zmian_PRO_3.0.2_OFFLINE.apk | grep -E 'assets/index.html|classes.dex'
       - uses: actions/upload-artifact@v4
         with:
-          name: Kalendarz_Zmian_PRO_2.6_OFFLINE
+          name: Kalendarz_Zmian_PRO_3.0.2_OFFLINE
           path: build/out/*.apk
       - name: Publish downloadable APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=offline-2.6
+          TAG=offline-3.0.2
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release already exists; not replacing signed APK."
           else
-            gh release create "$TAG" build/out/Kalendarz_Zmian_PRO_2.6_OFFLINE.apk --title "Kalendarz Zmian PRO 2.6 OFFLINE" --notes "Android APK with bundled calendar. Separate package from the browser version. First launch works without internet. Import JSON backup from the previous version. In-app content updates use the existing official project site."
+            gh release create "$TAG" build/out/Kalendarz_Zmian_PRO_3.0.2_OFFLINE.apk --title "Kalendarz Zmian PRO 3.0.2 OFFLINE" --notes "Android APK with bundled calendar. Separate package from the browser version. First launch works without internet. Import JSON backup from the previous version. In-app content updates use the existing official project site."
           fi
